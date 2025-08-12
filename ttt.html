@@ -1,0 +1,281 @@
+<html>
+<head>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Montserrat:wght@500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Montserrat', sans-serif;
+            transition: background 0.3s, color 0.3s;
+        }
+        body {
+            background: linear-gradient(135deg, #a1c4fd, #c2e9fb);
+            text-align: center;
+            padding: 20px;
+            color: white;
+        }
+        body.dark {
+            background: linear-gradient(135deg, #434343, #000000);
+            color: #f1f1f1;
+        }
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        .layout {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+            margin-top: 20px;
+        }
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: flex-start;
+        }
+        select, button.theme-toggle {
+            padding: 0.6rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        #turn-indicator {
+            font-size: 1.2rem;
+            font-weight: bolder;
+            color: #232526;
+            padding: 0.8rem 1.2rem;
+            background: rgba(255, 255, 255, 0.574);
+            border-radius: 0.5rem;
+        }
+        .container {
+            height: 65vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .game {
+            height: 60vmin;
+            width: 60vmin;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5vmin;
+            justify-content: center;
+        }
+        .box {
+            height: 18vmin;
+            width: 18vmin;
+            border-radius: 1rem;
+            border: none;
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            font-size: 8vmin;
+            color: red;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            opacity: 0;
+            animation: fadeIn 0.4s forwards;
+        }
+        .dark .box {
+            background: linear-gradient(145deg, #232526, #414345);
+            color: #f1f1f1;
+        }
+        .box.played {
+            animation: popIn 0.3s forwards;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        .box:hover {
+            transform: scale(1.05);
+            background: linear-gradient(145deg, #ffecd2, #fcb69f);
+        }
+        #reset {
+            padding: 1rem 2rem;
+            font-size: 1.25rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 1rem;
+            border: none;
+            margin-top: 20px;
+            cursor: pointer;
+        }
+        #reset:hover {
+            background: linear-gradient(135deg, #764ba2, #667eea);
+        }
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .modal.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-content {
+            background: white;
+            color: black;
+            padding: 2rem;
+            border-radius: 1rem;
+            text-align: center;
+            min-width: 300px;
+        }
+        .dark .modal-content {
+            background: #2c2c2c;
+            color: white;
+        }
+        .modal-content h2 {
+            margin-bottom: 20px;
+        }
+        .modal-content button {
+            padding: 0.8rem 1.5rem;
+            font-size: 1rem;
+            background: linear-gradient(135deg, #ff758c, #ff7eb3);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+        }
+        .modal-content button:hover {
+            background: linear-gradient(135deg, #ff7eb3, #ff758c);
+        }
+    </style>
+</head>
+<body>
+    <h1>Tic Tac Toe</h1>
+    <div class="layout">
+        <div class="sidebar">
+            <label>Mode:</label>
+            <select id="mode">
+                <option value="2p">Two Players</option>
+                <option value="1p">Single Player</option>
+            </select>
+            <button class="theme-toggle">Toggle Theme</button>
+        </div>
+        <div class="container">
+            <div class="game">
+                <button class="box"></button>
+                <button class="box"></button>
+                <button class="box"></button>
+                <button class="box"></button>
+                <button class="box"></button>
+                <button class="box"></button>
+                <button class="box"></button>
+                <button class="box"></button>
+                <button class="box"></button>
+            </div>
+        </div>
+        <div id="turn-indicator">Player O's turn</div>
+    </div>
+    <button id="reset">Reset Game</button>
+
+    <!-- Modal -->
+    <div class="modal" id="winnerModal">
+        <div class="modal-content">
+            <h2 id="winnerMessage"></h2>
+            <button id="newGame">New Game</button>
+        </div>
+    </div>
+
+    <script>
+        let boxes = document.querySelectorAll('.box');
+        let resetBtn = document.querySelector('#reset');
+        let turnO = true;
+        let winnerModal = document.querySelector('#winnerModal');
+        let winnerMessage = document.querySelector('#winnerMessage');
+        let newGameBtn = document.querySelector('#newGame');
+        let turnIndicator = document.querySelector('#turn-indicator');
+        let modeSelect = document.querySelector('#mode');
+        let themeToggle = document.querySelector('.theme-toggle');
+
+        const winPatterns = [
+            [0, 1, 2],[0, 3, 6],[0, 4, 8],
+            [1, 4, 7],[2, 5, 8],[2, 4, 6],
+            [3, 4, 5],[6, 7, 8]
+        ];
+
+        boxes.forEach((box) => {
+            box.addEventListener('click', function () {
+                if (box.innerText !== "") return;
+                box.innerText = turnO ? 'O' : 'X';
+                box.classList.add("played");
+                box.style.color = turnO ? 'green' : 'black';
+                turnO = !turnO;
+                turnIndicator.textContent = `Player ${turnO ? 'O' : 'X'}'s turn`;
+                checkWinner();
+
+                if (modeSelect.value === "1p" && !turnO) {
+                    setTimeout(aiMove, 400);
+                }
+            });
+        });
+
+        function aiMove() {
+            let emptyBoxes = [...boxes].filter(b => b.innerText === "");
+            if (emptyBoxes.length === 0) return;
+            let choice = emptyBoxes[Math.floor(Math.random() * emptyBoxes.length)];
+            choice.innerText = 'X';
+            choice.classList.add("played");
+            choice.style.color = 'black';
+            turnO = true;
+            turnIndicator.textContent = "Player O's turn";
+            checkWinner();
+        }
+
+        function enableBoxes() {
+            boxes.forEach(b => { b.innerText = ""; b.disabled = false; b.classList.remove("played"); });
+        }
+        function disableBoxes() {
+            boxes.forEach(b => b.disabled = true);
+        }
+        function showWinner(winner) {
+            winnerMessage.innerText = winner === "Draw" ? "It's a Draw!" : `Winner is ${winner}!`;
+            winnerModal.classList.add('active');
+            disableBoxes();
+        }
+        function checkWinner() {
+            for (let pattern of winPatterns) {
+                let [a,b,c] = pattern;
+                let pos1 = boxes[a].innerText;
+                let pos2 = boxes[b].innerText;
+                let pos3 = boxes[c].innerText;
+                if (pos1 && pos1 === pos2 && pos2 === pos3) {
+                    showWinner(pos1);
+                    return;
+                }
+            }
+            if ([...boxes].every(b => b.innerText !== "")) {
+                showWinner("Draw");
+            }
+        }
+        function resetGame() {
+            turnO = true;
+            turnIndicator.textContent = "Player O's turn";
+            enableBoxes();
+            winnerModal.classList.remove('active');
+        }
+        resetBtn.addEventListener('click', resetGame);
+        newGameBtn.addEventListener('click', resetGame);
+
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle("dark");
+        });
+    </script>
+</body>
+</html>
